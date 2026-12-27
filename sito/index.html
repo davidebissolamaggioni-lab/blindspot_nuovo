@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blindspot – assistente vocale accessibile</title>
+  <meta name="description" content="Blindspot è un assistente vocale pensato per persone cieche e ipovedenti: controlla chiamate, messaggi, mappe e routine con la voce.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/png" href="favicon.png?v=2">
+  <style>
+    :root { --sfondo:#000; --testo:#fff; --accento:#ffe600; --su-accento:#000; --scheda:#1a1a1a; --bordo:#fff; }
+    @media (prefers-color-scheme: light) {
+      :root { --sfondo:#fff; --testo:#000; --accento:#000; --su-accento:#fff; --scheda:#efefef; --bordo:#000; }
+      .logo { filter: invert(1); }
+    }
+    * { box-sizing: border-box; }
+    html { font-size: 112.5%; }
+    body { margin:0; background:var(--sfondo); color:var(--testo);
+           font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; line-height:1.6; }
+    .salta { position:absolute; left:-999px; top:0; background:var(--accento); color:var(--su-accento); padding:.75rem 1rem; z-index:10; }
+    .salta:focus { left:0; }
+    main, header, footer { max-width: 760px; margin: 0 auto; padding: 1.25rem; }
+    header { text-align:center; padding-top:2rem; }
+    .logo { width:min(260px, 70%); height:auto; }
+    h1 { font-size:2rem; margin:.5rem 0; }
+    h2 { font-size:1.5rem; margin:0 0 .5rem; }
+    section { background:var(--scheda); border:3px solid var(--bordo); border-radius:28px; padding:1.25rem; margin:0 0 1.25rem; }
+    .grande, .scarica { display:flex; align-items:center; justify-content:center; text-align:center; gap:.5rem;
+           min-height:64px; border-radius:20px; font-weight:800; text-decoration:none; font-size:1.2rem; padding:.75rem 1rem; }
+    .grande { background:var(--accento); color:var(--su-accento); }
+    .griglia { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:.75rem; }
+    .scarica { background:transparent; color:var(--testo); border:3px solid var(--bordo); }
+    a:focus-visible { outline:6px solid var(--accento); outline-offset:3px; }
+    @media (prefers-color-scheme: light) { a:focus-visible { outline-color:#0050d0; } }
+    a { color:inherit; }
+    ul { padding-left:1.25rem; }
+    footer { text-align:center; font-size:.95rem; }
+  </style>
+</head>
+<body>
+  <a class="salta" href="#contenuto">Vai al contenuto</a>
+  <header>
+    <img class="logo" src="logo.png" alt="Logo di Blindspot">
+    <h1>Blindspot</h1>
+    <p>L'assistente vocale che ti aiuta a usare telefono e computer senza dover guardare lo schermo.</p>
+  </header>
+
+  <main id="contenuto">
+    <section aria-labelledby="web">
+      <h2 id="web">Usalo subito nel browser</h2>
+      <p>Non serve installare nulla. Funziona al meglio con Chrome o Edge.</p>
+      <a class="grande" href="app/">Apri Blindspot</a>
+    </section>
+
+    <section aria-labelledby="scarica">
+      <h2 id="scarica">Scarica l'app</h2>
+      <div class="griglia">
+        <a class="scarica" href="__REPO_URL__/releases/latest/download/Blindspot-android.apk">Android (APK)</a>
+        <a class="scarica" href="__REPO_URL__/releases/latest/download/Blindspot-windows.zip">Windows (zip)</a>
+        <a class="scarica" href="__REPO_URL__/releases/latest/download/Blindspot-macos.zip">Mac (zip)</a>
+        <a class="scarica" href="__REPO_URL__/releases/latest/download/Blindspot-linux.tar.gz">Linux (tar.gz)</a>
+      </div>
+      <p>Le versioni per Google Play e App Store sono in preparazione. Su iPhone, per ora, usa la versione web.</p>
+    </section>
+
+    <section aria-labelledby="installa">
+      <h2 id="installa">Installa la versione web come app</h2>
+      <ul>
+        <li><strong>Chrome o Edge su computer e Android:</strong> apri Blindspot e scegli "Installa app" dal menu del browser.</li>
+        <li><strong>iPhone e iPad:</strong> apri Blindspot in Safari, tocca Condividi, poi "Aggiungi alla schermata Home". Alcune funzioni vocali in Safari possono essere limitate.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="accessibile">
+      <h2 id="accessibile">Pensato per essere accessibile</h2>
+      <ul>
+        <li>Comandi vocali e pulsante gigante, compatibile con TalkBack, VoiceOver e NVDA.</li>
+        <li>Sei temi di colore, anche per daltonismo e sensibilità alla luce.</li>
+        <li>Testo ingrandibile fino al 200% e font ad alta leggibilità.</li>
+        <li>Account facoltativo: i tuoi dati restano sul dispositivo, a meno che tu scelga di sincronizzarli.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p><a href="privacy.html">Informativa sulla privacy</a> · <a href="__REPO_URL__">Codice sorgente su GitHub</a></p>
+  </footer>
+</body>
+</html>

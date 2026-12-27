@@ -1,0 +1,32 @@
+﻿Analyzing blindspot_nuovo...                                    
+
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\main.dart:2:1 - deprecated_member_use
+   info - 'GlobalMaterialLocalizations' is deprecated and shouldn't be used. Use GlobalMaterialLocalizations from package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\main.dart:67:35 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\account_screen.dart:1:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\flows_screen.dart:1:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\home_screen.dart:1:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\onboarding_screen.dart:1:1 - deprecated_member_use
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\onboarding_screen.dart:113:24 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\onboarding_screen.dart:113:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\onboarding_screen.dart:115:37 - unnecessary_underscores
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\settings_screen.dart:1:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\splash_screen.dart:2:1 - deprecated_member_use
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\splash_screen.dart:70:24 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\splash_screen.dart:70:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\splash_screen.dart:73:37 - unnecessary_underscores
+warning - The value of the field '_authSub' isn't used. Try removing the field, or using it - lib\services\account_service.dart:24:30 - unused_field
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\services\profili.dart:1:1 - deprecated_member_use
+   info - 'localeId' is deprecated and shouldn't be used. Use SpeechListenOptions.localeId instead. Try replacing the use of the deprecated member with the replacement - lib\services\voice_service.dart:118:7 - deprecated_member_use
+   info - 'listenFor' is deprecated and shouldn't be used. Use SpeechListenOptions.listenFor instead. Try replacing the use of the deprecated member with the replacement - lib\services\voice_service.dart:119:7 - deprecated_member_use
+   info - 'pauseFor' is deprecated and shouldn't be used. Use SpeechListenOptions.pauseFor instead. Try replacing the use of the deprecated member with the replacement - lib\services\voice_service.dart:120:7 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\theme\visual_themes.dart:1:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\widgets\layout.dart:1:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\widgets\profilo_tile.dart:1:1 - deprecated_member_use
+
+flutter.bat : 22 issues found. (ran in 7.1s)
+In C:\Users\Utente\Downloads\blindspot_tutto\installa.ps1:215 car:5
++     & flutter analyze --no-pub 2>&1 | Out-File -FilePath $analisi -En ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (22 issues found. (ran in 7.1s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
