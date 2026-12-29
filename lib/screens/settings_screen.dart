@@ -278,6 +278,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: data.setVoiceFeedback,
                 ),
               ]),
+              _sezione('Ascolto', [
+                Text(
+                    'Aumenta questi valori se hai bisogno di più tempo per dire '
+                    'un comando lungo.',
+                    style: Theme.of(context).textTheme.bodyMedium),
+                const SizedBox(height: 12),
+                _slider(
+                  etichetta: 'Durata massima',
+                  valore: data.listenSeconds.toDouble(),
+                  min: 15,
+                  max: 120,
+                  divisioni: 7,
+                  formato: (v) => '${v.round()} secondi',
+                  onChanged: (v) => data.setListenSeconds(v.round()),
+                ),
+                _slider(
+                  etichetta: 'Pausa di silenzio prima di fermarmi',
+                  valore: data.pauseSeconds.toDouble(),
+                  min: 2,
+                  max: 10,
+                  divisioni: 8,
+                  formato: (v) => '${v.round()} secondi',
+                  onChanged: (v) => data.setPauseSeconds(v.round()),
+                ),
+                Text(
+                    "Puoi sempre toccare il pulsante per fermare subito l'ascolto. "
+                    "Su alcuni telefoni e browser il sistema può chiudere "
+                    "l'ascolto prima del tempo impostato.",
+                    style: Theme.of(context).textTheme.bodySmall),
+              ]),
               _sezione('Profili rapidi', [
                 Text(
                     'Un profilo cambia insieme voce, colori e dimensione del '

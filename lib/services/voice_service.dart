@@ -96,10 +96,15 @@ class VoiceService {
   Future<void> stopListening() => _stt.stop();
 
   /// Ascolta una sola frase; null se non è stato sentito nulla.
-  Future<String?> listenOnce() async {
+  /// Ascolta una sola frase; null se non è stato sentito nulla.
+  /// Durata massima e pausa di silenzio si scelgono nelle impostazioni.
+  /// [onPartial] riceve il testo man mano che viene riconosciuto.
+  Future<String?> listenOnce({void Function(String parziale)? onPartial}) async {
     ultimoErrore = null;
     final completer = Completer<String?>();
     var ultimo = '';
+    final durata = data.listenSeconds;
+    final pausa = data.pauseSeconds;
 
     _onStatus = (status) {
       if ((status == 'done' || status == 'notListening') &&
@@ -111,21 +116,23 @@ class VoiceService {
     await _stt.listen(
       onResult: (r) {
         ultimo = r.recognizedWords;
+        if (ultimo.isNotEmpty) onPartial?.call(ultimo);
         if (r.finalResult && !completer.isCompleted) {
           completer.complete(ultimo.isEmpty ? null : ultimo);
         }
       },
       localeId: 'it_IT',
-      listenFor: const Duration(seconds: 15),
-      pauseFor: const Duration(seconds: 3),
+      listenFor: Duration(seconds: durata),
+      pauseFor: Duration(seconds: pausa),
       listenOptions: SpeechListenOptions(
-        partialResults: false,
+        listenMode: ListenMode.dictation, // frasi lunghe
+        partialResults: true,
         cancelOnError: true,
       ),
     );
 
     return completer.future.timeout(
-      const Duration(seconds: 20),
+      Duration(seconds: durata + 5),
       onTimeout: () {
         _stt.stop();
         return ultimo.isEmpty ? null : ultimo;

@@ -29,10 +29,11 @@ class CommandService {
       "Salva contatto Marco seguito dal numero. Naviga verso un indirizzo. "
       "Leggi testo copiato. Crea flusso seguito da un nome. "
       "Esegui flusso seguito dal nome. Ingrandisci il testo. Voce più lenta. "
-      "Cambia tema. Apri account. Sincronizza. Apri impostazioni. Ripeti.";
+      "Cambia tema. Apri account. Sincronizza. Apri impostazioni. Ripeti. "
+      "Annulla, per interrompere un messaggio o un flusso.";
 
   Future<CommandResult> execute(String raw, {bool dentroFlusso = false}) async {
-    final testo = raw.toLowerCase().trim();
+    final testo = _normalizza(raw);
 
     // --- Aiuto ---
     if (testo.contains('aiuto') || testo.contains('cosa posso dire')) {
@@ -40,11 +41,17 @@ class CommandService {
     }
 
     // --- Ora e data ---
-    if (testo.contains('che ore') || testo.contains('che ora')) {
+    if (testo.contains('che ore') ||
+        testo.contains('che ora') ||
+        testo.contains('dimmi l ora') ||
+        testo == 'ora' ||
+        testo == 'l ora') {
       final n = DateTime.now();
       return CommandResult(true, 'Sono le ${n.hour} e ${_minuti(n.minute)}.');
     }
-    if (testo.contains('che giorno') || testo.contains('che data')) {
+    if (testo.contains('che giorno') ||
+        testo.contains('che data') ||
+        testo.contains('data di oggi')) {
       return CommandResult(true, _dataOggi());
     }
 
@@ -325,6 +332,24 @@ class CommandService {
       }
       mancati = 0;
       final t = frase.toLowerCase().trim();
+      final togliUltimo = t.contains('ultimo') &&
+          (t.contains('annulla') ||
+              t.contains('cancella') ||
+              t.contains('elimina') ||
+              t.contains('togli'));
+      if (togliUltimo) {
+        if (passi.isNotEmpty) {
+          final tolto = passi.removeLast();
+          await voice.speak('Tolto: $tolto.', force: true);
+        } else {
+          await voice.speak('Non ci sono ancora comandi da togliere.',
+              force: true);
+        }
+        continue;
+      }
+      if (t == 'annulla' || t == 'esci') {
+        return const CommandResult(true, 'Creazione del flusso annullata.');
+      }
       if (t == 'fine' || t == 'basta' || t.startsWith('fine ')) break;
       if (t.contains('flusso')) {
         await voice.speak(
@@ -370,10 +395,17 @@ class CommandService {
 
     if (canale == null) {
       final r = await _chiedi('Su WhatsApp o con SMS?');
+      if (r != null && r.toLowerCase().contains('annulla')) {
+        return const CommandResult(true, 'Messaggio annullato.');
+      }
       canale = (r != null && r.toLowerCase().contains('sms')) ? 'sms' : 'whatsapp';
     }
 
     final contenuto = await _chiedi('Cosa vuoi scrivere a $chiave?');
+    final c0 = contenuto?.toLowerCase().trim() ?? '';
+    if (c0 == 'annulla' || c0.startsWith('annulla ')) {
+      return const CommandResult(true, 'Messaggio annullato.');
+    }
     if (contenuto == null || contenuto.trim().isEmpty) {
       return const CommandResult(false, 'Non ho sentito il messaggio.');
     }
@@ -417,6 +449,14 @@ class CommandService {
     }
     return null;
   }
+
+  /// Minuscolo, senza punteggiatura, apostrofi trattati come spazi.
+  String _normalizza(String raw) => raw
+      .toLowerCase()
+      .replaceAll(RegExp(r"[’'`]"), ' ')
+      .replaceAll(RegExp(r'[.,;:!?¿¡"«»]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 
   String _pulito(String raw) => raw.replaceAll(RegExp(r'[^0-9+]'), '');
 

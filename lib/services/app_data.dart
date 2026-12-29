@@ -183,6 +183,24 @@ class AppData extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- Ascolto e avvii ----------
+  int get listenSeconds => _p.getInt('listenSeconds') ?? 45;
+  int get pauseSeconds => _p.getInt('pauseSeconds') ?? 5;
+  int get avvii => _p.getInt('avvii') ?? 0;
+
+  Future<void> setListenSeconds(int v) async {
+    await _p.setInt('listenSeconds', v);
+    notifyListeners();
+  }
+
+  Future<void> setPauseSeconds(int v) async {
+    await _p.setInt('pauseSeconds', v);
+    notifyListeners();
+  }
+
+  /// Conta le aperture dell'app (serve a accorciare il saluto vocale).
+  Future<void> registraAvvio() => _p.setInt('avvii', avvii + 1);
+
   // ---------- Guida iniziale e profili rapidi ----------
   bool get onboardingFatto => _p.getBool('onboardingFatto') ?? false;
   Future<void> setOnboardingFatto(bool v) => _setB('onboardingFatto', v);
@@ -289,6 +307,8 @@ class AppData extends ChangeNotifier {
         'reduceMotion': reduceMotion,
         'themeId': themeId,
         'syncContatti': syncContatti,
+        'listenSeconds': listenSeconds,
+        'pauseSeconds': pauseSeconds,
       };
 
   /// Applica i dati arrivati dal cloud, controllandoli uno per uno.
@@ -331,6 +351,14 @@ class AppData extends ChangeNotifier {
       if (tid != null) await _p.setString('themeId', tid);
       final pf = s('prefisso', 4, RegExp(r'^[0-9]{1,4}$'));
       if (pf != null) await _p.setString('prefisso', pf);
+      final ls = impostazioni['listenSeconds'];
+      if (ls is num) {
+        await _p.setInt('listenSeconds', ls.toInt().clamp(15, 120).toInt());
+      }
+      final ps = impostazioni['pauseSeconds'];
+      if (ps is num) {
+        await _p.setInt('pauseSeconds', ps.toInt().clamp(2, 10).toInt());
+      }
       final vn = s('voiceName', 120);
       final vl = s('voiceLocale', 20);
       if (vn != null && vl != null) {

@@ -54,9 +54,12 @@ class _HomeScreenState extends State<HomeScreen>
     _voiceReady = await _voice.init();
     if (!mounted) return;
     if (_voiceReady) {
-      await _voice.speak(
-          "Benvenuto. Tocca il pulsante al centro e di' un comando. "
-          "Di' aiuto per sentire l'elenco.");
+      final avvii = widget.data.avvii;
+      await widget.data.registraAvvio();
+      await _voice.speak(avvii < 3
+          ? "Benvenuto. Tocca il pulsante al centro e di' un comando. "
+              "Di' aiuto per sentire l'elenco."
+          : 'Blindspot è pronto.');
     } else {
       _set(AssistantState.error,
           'Riconoscimento vocale non disponibile. Controlla il permesso del microfono.');
@@ -82,6 +85,13 @@ class _HomeScreenState extends State<HomeScreen>
 
   // ---------- Logica ----------
 
+  /// Mostra a schermo ciò che l'app sta capendo mentre parli.
+  /// (Lo screen reader non lo rilegge a ogni parola.)
+  void _aggiornaParziale(String testo) {
+    if (!mounted || _state != AssistantState.listening) return;
+    setState(() => _message = 'Ti ascolto…\n$testo');
+  }
+
   Future<void> _onPressed() async {
     if (_state == AssistantState.processing) return;
     if (_state == AssistantState.listening) {
@@ -98,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen>
     await _feedback.listening();
     _set(AssistantState.listening, 'Ti ascolto…');
 
-    final frase = await _voice.listenOnce();
+    final frase = await _voice.listenOnce(onPartial: _aggiornaParziale);
 
     if (frase == null) {
       await _feedback.error();
@@ -335,7 +345,9 @@ class _HomeScreenState extends State<HomeScreen>
     return Semantics(
       liveRegion: true,
       container: true,
-      label: '$_titoloStato. $_message',
+      label: _state == AssistantState.listening
+          ? 'Ascolto'
+          : '$_titoloStato. $_message',
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: altezzaMax),
