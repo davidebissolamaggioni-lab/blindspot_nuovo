@@ -303,6 +303,17 @@ class _AccountScreenState extends State<AccountScreen> {
           _pulsante("Invia di nuovo l'email di conferma", Icons.mail,
               () => _esegui(a.inviaVerifica, ok: 'Email inviata.'),
               pieno: false),
+          const SizedBox(height: 8),
+          _pulsante('Ho confermato: aggiorna', Icons.refresh,
+              () => _esegui(a.aggiornaStato, ok: 'Stato aggiornato.'),
+              pieno: false),
+        ],
+        if (a.metodoId == 'password') ...[
+          const SizedBox(height: 12),
+          _pulsante('Cambia password', Icons.lock_reset,
+              () => _esegui(a.cambiaPassword,
+                  ok: "Ti ho inviato un'email con il link per cambiare la password."),
+              pieno: false),
         ],
       ]),
       Sezione(tema: t, titolo: 'Sincronizzazione', figli: [
@@ -379,6 +390,12 @@ class _AccountScreenState extends State<AccountScreen> {
                         "dell'app. Puoi usare Blindspot normalmente: i dati restano "
                         'su questo dispositivo.',
                         style: tema.bodyMedium),
+                    if (a.erroreInit != null) ...[
+                      const SizedBox(height: 12),
+                      Text('Dettaglio tecnico (utile per chi sviluppa):',
+                          style: tema.bodySmall),
+                      SelectableText(a.erroreInit!, style: tema.bodySmall),
+                    ],
                   ])
                 else if (!a.connesso)
                   ..._sezioneAccesso(t)

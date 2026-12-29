@@ -21,6 +21,9 @@ class AccountService extends ChangeNotifier {
   DateTime? ultimaSync;
   String? ultimoErroreSync;
 
+  /// Se Firebase non parte, qui c'è il motivo tecnico (mostrato nella schermata Account).
+  String? erroreInit;
+
   StreamSubscription<User?>? _authSub;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _docSub;
   Timer? _debounce;
@@ -76,8 +79,10 @@ class AccountService extends ChangeNotifier {
             const Settings(persistenceEnabled: false);
       } catch (_) {}
       disponibile = true;
-    } catch (_) {
+    } catch (e) {
       disponibile = false;
+      final t = e.toString();
+      erroreInit = t.length > 300 ? '${t.substring(0, 300)}…' : t;
       notifyListeners();
       return;
     }
@@ -230,6 +235,18 @@ class AccountService extends ChangeNotifier {
 
   Future<String?> inviaVerifica() =>
       _prova(() async => await _utente?.sendEmailVerification());
+
+  /// Rilegge lo stato dell'account (utile dopo aver confermato l'email).
+  Future<String?> aggiornaStato() => _prova(() async {
+        await FirebaseAuth.instance.currentUser?.reload();
+      });
+
+  /// Invia all'indirizzo dell'account l'email per scegliere una nuova password.
+  Future<String?> cambiaPassword() async {
+    final email = _utente?.email;
+    if (email == null) return 'Questo account non ha una password da cambiare.';
+    return reimpostaPassword(email);
+  }
 
   Future<String?> esci() async {
     try {

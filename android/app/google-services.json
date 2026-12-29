@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "918802471084",
+    "project_id": "blindspot-25bd8",
+    "storage_bucket": "blindspot-25bd8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:918802471084:android:cbff3075ad104b8b352709",
+        "android_client_info": {
+          "package_name": "info.bissola.blindspot"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "918802471084-24ile2kb6fi51pe5qf5kj6qeru660m30.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0oWB42_kbokHhDsdcaiFSzghvDE0Do9U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "918802471084-24ile2kb6fi51pe5qf5kj6qeru660m30.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
