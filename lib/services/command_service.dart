@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/visual_themes.dart';
 import 'account_service.dart';
 import 'app_data.dart';
+import 'device_contacts.dart';
 import 'voice_service.dart';
 
 enum AppRoute { settings, flows, account }
@@ -14,6 +15,14 @@ class CommandResult {
   final String reply;
   final AppRoute? route;
   const CommandResult(this.success, this.reply, {this.route});
+}
+
+/// Esito della ricerca di un contatto: nome e numero, oppure un errore da dire.
+class _Risolto {
+  final String? nome;
+  final String? numero;
+  final String? errore;
+  const _Risolto({this.nome, this.numero, this.errore});
 }
 
 /// Interpreta il testo detto dall'utente e lancia l'azione corrispondente.
@@ -30,7 +39,8 @@ class CommandService {
       "Leggi testo copiato. Crea flusso seguito da un nome. "
       "Esegui flusso seguito dal nome. Ingrandisci il testo. Voce più lenta. "
       "Cambia tema. Apri account. Sincronizza. Apri impostazioni. Ripeti. "
-      "Annulla, per interrompere un messaggio o un flusso.";
+      "Annulla, per interrompere un messaggio o un flusso. "
+      "Collega i contatti del telefono.";
 
   Future<CommandResult> execute(String raw, {bool dentroFlusso = false}) async {
     final testo = _normalizza(raw);
@@ -152,6 +162,14 @@ class CommandService {
           route: AppRoute.flows);
     }
 
+    // --- Contatti del telefono ---
+    if (testo.contains('contatti') &&
+        (testo.contains('collega') ||
+            testo.contains('scollega') ||
+            testo.contains('importa'))) {
+      return _contattiTelefono(testo);
+    }
+
     // --- Rubrica ---
     final salva = RegExp(
             r'(?:salva|aggiungi|crea)\s+(?:il\s+)?contatto\s+([^\d+]+?)\s*([+\d][\d\s]{5,})$')
@@ -238,13 +256,12 @@ class CommandService {
       var numero = _pulito(resto);
       var etichetta = resto;
       if (numero.length < 6) {
-        final chiave = _chiave(data.contatti.keys, resto);
-        if (chiave == null) {
-          return CommandResult(false,
-              "Non trovo $resto in rubrica. Di': salva contatto $resto, e il numero.");
+        final risolto = await _risolvi(resto);
+        if (risolto.errore != null) {
+          return CommandResult(false, risolto.errore!);
         }
-        numero = data.contatti[chiave]!;
-        etichetta = chiave;
+        numero = risolto.numero!;
+        etichetta = risolto.nome!;
       }
       final ok = await _apri(Uri.parse('tel:$numero'));
       return ok
@@ -386,12 +403,12 @@ class CommandService {
             RegExp(r'\s*(?:su|con|tramite|via|per)?\s*(?:whatsapp|sms)\b'), '')
         .trim();
 
-    final chiave = _chiave(data.contatti.keys, nome);
-    if (chiave == null) {
-      return CommandResult(false,
-          "Non trovo $nome in rubrica. Di': salva contatto $nome, e il numero.");
+    final risolto = await _risolvi(nome);
+    if (risolto.errore != null) {
+      return CommandResult(false, risolto.errore!);
     }
-    final numero = data.contatti[chiave]!;
+    final chiave = risolto.nome!;
+    final numero = risolto.numero!;
 
     if (canale == null) {
       final r = await _chiedi('Su WhatsApp o con SMS?');
@@ -438,6 +455,117 @@ class CommandService {
   // ------------------------------------------------------------------
   // Utilità
   // ------------------------------------------------------------------
+
+  // ------------------------------------------------------------------
+  // Contatti: rubrica dell'app + contatti del telefono
+  // ------------------------------------------------------------------
+
+  /// Cerca prima nella rubrica dell'app, poi nei contatti del telefono
+  /// (se l'utente li ha collegati).
+  Future<_Risolto> _risolvi(String nome) async {
+    final chiave = _chiave(data.contatti.keys, nome);
+    if (chiave != null) {
+      return _Risolto(nome: chiave, numero: data.contatti[chiave]!);
+    }
+
+    final dev = DeviceContacts.instance;
+    if (dev.supportato && data.usaContattiTelefono) {
+      if (!await dev.haPermesso()) {
+        return _Risolto(
+            errore: "Non trovo $nome nella rubrica dell'app. "
+                "Per cercare nei contatti del telefono, di' collega contatti.");
+      }
+      final trovati = await dev.cerca(nome);
+      if (trovati.length == 1) {
+        return _Risolto(nome: trovati.first.nome, numero: trovati.first.numero);
+      }
+      if (trovati.length > 1) {
+        final scelto = await _scegliContatto(trovati);
+        if (scelto == null) return const _Risolto(errore: 'Va bene, ho annullato.');
+        return _Risolto(nome: scelto.nome, numero: scelto.numero);
+      }
+      return _Risolto(
+          errore: "Non trovo $nome né nella rubrica dell'app né nei contatti del telefono.");
+    }
+    return _Risolto(
+        errore: "Non trovo $nome in rubrica. Di': salva contatto $nome, e il numero.");
+  }
+
+  /// Se ci sono più contatti simili, li elenca e chiede quale.
+  Future<ContattoTel?> _scegliContatto(List<ContattoTel> lista) async {
+    final prime = lista.take(5).toList();
+    final elenco = [
+      for (var i = 0; i < prime.length; i++) '${i + 1}: ${prime[i].nome}'
+    ].join('. ');
+    final extra = lista.length > 5
+        ? ' Ce ne sono altri: puoi dire anche il cognome.'
+        : '';
+    final r = await _chiedi('Ho trovato più contatti. $elenco.$extra Quale vuoi?');
+    if (r == null) return null;
+    final t = _normalizza(r);
+    if (t.contains('annulla')) return null;
+
+    const ordinali = {
+      'uno': 0, 'primo': 0, '1': 0,
+      'due': 1, 'secondo': 1, '2': 1,
+      'tre': 2, 'terzo': 2, '3': 2,
+      'quattro': 3, 'quarto': 3, '4': 3,
+      'cinque': 4, 'quinto': 4, '5': 4,
+    };
+    final parole = t.split(' ');
+    for (final p in parole) {
+      final i = ordinali[p];
+      if (i != null && i < prime.length) return prime[i];
+    }
+    // oppure dice il nome o il cognome
+    final corrispondenti = lista.where((c) {
+      final n = _normalizza(c.nome);
+      return parole.every(n.contains);
+    }).toList();
+    return corrispondenti.length == 1 ? corrispondenti.first : null;
+  }
+
+  /// "Collega i contatti", "scollega i contatti", "importa i miei contatti".
+  Future<CommandResult> _contattiTelefono(String testo) async {
+    final dev = DeviceContacts.instance;
+    if (!dev.supportato) {
+      return const CommandResult(
+          false,
+          "I contatti del telefono si collegano solo dall'app per Android e "
+          "iPhone. Qui puoi usare la rubrica dell'app, che si sincronizza con "
+          'il tuo account.');
+    }
+    if (testo.contains('scollega')) {
+      await data.setUsaContattiTelefono(false);
+      return const CommandResult(
+          true, 'Ho smesso di cercare nei contatti del telefono.');
+    }
+    if (!await dev.haPermesso()) {
+      final ok = await dev.richiediPermesso();
+      if (!ok) {
+        return const CommandResult(
+            false,
+            'Non ho il permesso di leggere i contatti. Puoi consentirlo dalle '
+            'impostazioni del telefono.');
+      }
+    }
+    await data.setUsaContattiTelefono(true);
+    final tutti = await dev.tutti(forza: true);
+    if (testo.contains('importa')) {
+      final n = await data.importaContatti({for (final c in tutti) c.nome: c.numero});
+      if (n == 0) {
+        return const CommandResult(true, 'Non ho trovato contatti da importare.');
+      }
+      final limite = tutti.length > AppData.limiteContatti
+          ? ' Ne ho copiati $n su ${tutti.length}: l\'app ne conserva al massimo ${AppData.limiteContatti}.'
+          : '';
+      return CommandResult(true, 'Ho copiato $n contatti nell\'app.$limite');
+    }
+    return CommandResult(
+        true,
+        'Fatto. Posso cercare tra ${tutti.length} contatti del telefono. '
+        'Prova a dire: chiama, e il nome.');
+  }
 
   /// Trova la chiave che corrisponde (anche in parte) al nome detto.
   String? _chiave(Iterable<String> chiavi, String nome) {

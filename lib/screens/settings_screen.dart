@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/account_service.dart';
 import '../services/app_data.dart';
+import '../services/device_contacts.dart';
 import '../services/profili.dart';
 import '../services/voice_service.dart';
 import '../theme/visual_themes.dart';
@@ -24,6 +25,110 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   AppData get data => widget.data;
+
+  bool _permessoContatti = false;
+
+  @override
+  void initState() {
+    super.initState();
+    DeviceContacts.instance.haPermesso().then((v) {
+      if (mounted) setState(() => _permessoContatti = v);
+    });
+  }
+
+  void _snack(String testo) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
+  }
+
+  Future<void> _consentiContatti() async {
+    final ok = await DeviceContacts.instance.richiediPermesso();
+    if (!mounted) return;
+    setState(() => _permessoContatti = ok);
+    if (ok) {
+      await data.setUsaContattiTelefono(true);
+      _snack('Accesso consentito. Ora puoi dire: chiama, e il nome.');
+    } else {
+      _snack('Accesso non consentito. Puoi cambiarlo dalle impostazioni del telefono.');
+    }
+  }
+
+  Future<void> _importaContatti() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text("Importare i contatti nell'app?"),
+        content: Text(
+            "I contatti vengono copiati nell'app (fino a ${AppData.limiteContatti}). "
+            "Se attivi la sincronizzazione della rubrica nell'account, finiranno "
+            'anche nel cloud. Per usare il comando chiama non serve importarli: '
+            'la ricerca nei contatti del telefono funziona anche senza.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Annulla')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Importa')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final tutti = await DeviceContacts.instance.tutti(forza: true);
+    final n = await data
+        .importaContatti({for (final c in tutti) c.nome: c.numero});
+    _snack(n == 0
+        ? 'Non ho trovato contatti da importare.'
+        : 'Importati $n contatti su ${tutti.length}.');
+  }
+
+  Widget _sezioneContattiTelefono() {
+    final dev = DeviceContacts.instance;
+    final testo = Theme.of(context).textTheme;
+    if (!dev.supportato) {
+      return _sezione('Contatti del telefono', [
+        Text(
+            "Si collegano solo dall'app per Android e iPhone. Su questo "
+            "dispositivo usi la rubrica dell'app: se accedi con un account e "
+            'attivi la sincronizzazione della rubrica, ritrovi qui i contatti '
+            'importati dal telefono.',
+            style: testo.bodyMedium),
+      ]);
+    }
+    const alto = ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size.fromHeight(64)));
+    return _sezione('Contatti del telefono', [
+      Text(
+          _permessoContatti
+              ? "Accesso consentito. Quando dici chiama e un nome, cerco anche "
+                  "nei contatti del telefono (SIM compresa, se il telefono la "
+                  "espone). Non ne tengo una copia nell'app."
+              : "Consenti l'accesso per cercare i contatti del telefono con la "
+                  'voce, senza importare nessun file.',
+          style: testo.bodyMedium),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Cerca anche nei contatti del telefono'),
+        value: data.usaContattiTelefono,
+        onChanged: data.setUsaContattiTelefono,
+      ),
+      const SizedBox(height: 8),
+      if (!_permessoContatti)
+        ElevatedButton.icon(
+          onPressed: _consentiContatti,
+          icon: const Icon(Icons.contacts),
+          label: const Text('Consenti accesso ai contatti'),
+          style: alto,
+        ),
+      if (_permessoContatti)
+        OutlinedButton.icon(
+          onPressed: _importaContatti,
+          icon: const Icon(Icons.download),
+          label: const Text("Importa i contatti nell'app"),
+          style: alto,
+        ),
+    ]);
+  }
 
   // Si caricano una sola volta, non a ogni spostamento di un cursore.
   late final Future<List<Map<String, String>>> _voci =
@@ -371,6 +476,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: data.setHaptics,
                 ),
               ]),
+              _sezioneContattiTelefono(),
               _sezione('Messaggi', [
                 TextFormField(
                   initialValue: data.prefisso,

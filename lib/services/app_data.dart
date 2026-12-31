@@ -23,6 +23,9 @@ class AppData extends ChangeNotifier {
 
   static const int _maxContatti = 500;
   static const int _maxFlussi = 100;
+
+  /// Quanti contatti al massimo si possono copiare nell'app.
+  static int get limiteContatti => _maxContatti;
   static final RegExp _reNumero = RegExp(r'^\+?[0-9]{3,20}$');
 
   static Future<AppData> load() async {
@@ -183,6 +186,11 @@ class AppData extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---------- Contatti del telefono ----------
+  /// Se attivo, "chiama Marco" cerca anche nei contatti del telefono.
+  bool get usaContattiTelefono => _p.getBool('usaContattiTelefono') ?? true;
+  Future<void> setUsaContattiTelefono(bool v) => _setB('usaContattiTelefono', v);
+
   // ---------- Ascolto e avvii ----------
   int get listenSeconds => _p.getInt('listenSeconds') ?? 45;
   int get pauseSeconds => _p.getInt('pauseSeconds') ?? 5;
@@ -263,6 +271,28 @@ class AppData extends ChangeNotifier {
     _contatti.remove(chiave);
     await _scrivi('contatti', jsonEncode(_contatti));
     notifyListeners();
+  }
+
+  /// Copia in blocco dei contatti (per esempio dal telefono).
+  /// Restituisce quanti ne ha aggiunti o aggiornati.
+  Future<int> importaContatti(Map<String, String> nuovi) async {
+    var n = 0;
+    for (final e in nuovi.entries) {
+      var nome = e.key.toLowerCase().trim();
+      if (nome.length > 60) nome = nome.substring(0, 60);
+      final t = e.value.trim();
+      if (nome.isEmpty || !_reNumero.hasMatch(t)) continue;
+      if (!_contatti.containsKey(nome) && _contatti.length >= _maxContatti) {
+        break;
+      }
+      _contatti[nome] = t;
+      n++;
+    }
+    if (n > 0) {
+      await _scrivi('contatti', jsonEncode(_contatti));
+      notifyListeners();
+    }
+    return n;
   }
 
   // ---------- Flussi rapidi ----------

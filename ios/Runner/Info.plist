@@ -70,5 +70,7 @@
 	<string>Serve per ascoltare i tuoi comandi vocali.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Serve per capire i comandi che pronunci.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Serve per trovare il numero quando dici chiama e il nome di un contatto.</string>
 </dict>
 </plist>
