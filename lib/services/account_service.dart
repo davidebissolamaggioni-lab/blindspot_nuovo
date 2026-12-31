@@ -1,17 +1,15 @@
 import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-
 import '../firebase_options.dart';
 import 'app_data.dart';
 
 /// Account facoltativo: accesso con Google, Meta o email e password, e
 /// sincronizzazione dei dati tra dispositivi. Senza account (o se Firebase
 /// non è configurato) l'app funziona normalmente in locale.
-///c:\Users\Utente\Downloads\blindspot_aggiornamento\blindspot_aggiornamento\aggiungi_contatti.ps1
+///
 /// Tutti i metodi che possono fallire restituiscono un messaggio di errore
 /// in italiano, oppure null se è andato tutto bene.
 class AccountService extends ChangeNotifier {
@@ -73,14 +71,12 @@ class AccountService extends ChangeNotifier {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
+            options: DefaultFirebaseOptions.currentPlatform);
       }
       try {
         // I dati veri sono nell'archivio sicuro locale: niente copia in chiaro.
-        FirebaseFirestore.instance.settings = const Settings(
-          persistenceEnabled: false,
-        );
+        FirebaseFirestore.instance.settings =
+            const Settings(persistenceEnabled: false);
       } catch (_) {}
       disponibile = true;
     } catch (e) {
@@ -91,10 +87,9 @@ class AccountService extends ChangeNotifier {
       return;
     }
     data.addListener(_dopoModificaLocale);
-    _authSub = FirebaseAuth.instance.authStateChanges().listen(
-      _cambioUtente,
-      onError: (_) {},
-    );
+    _authSub = FirebaseAuth.instance
+        .authStateChanges()
+        .listen(_cambioUtente, onError: (_) {});
     notifyListeners();
   }
 
@@ -134,10 +129,8 @@ class AccountService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _applicaRemoto(
-    Map<String, dynamic> m, {
-    required bool unisci,
-  }) async {
+  Future<void> _applicaRemoto(Map<String, dynamic> m,
+      {required bool unisci}) async {
     _applicando = true;
     try {
       await data.applicaDaCloud(
@@ -170,19 +163,19 @@ class AccountService extends ChangeNotifier {
         'impostazioni': data.impostazioniPerCloud(),
         'contatti': data.syncContatti
             ? [
-                for (final e in data.contatti.entries)
-                  {'n': e.key, 't': e.value},
+                for (final e in data.contatti.entries) {'n': e.key, 't': e.value}
               ]
             : <Map<String, String>>[],
         'flussi': [
           for (final e in data.flussi.entries)
-            {'nome': e.key, 'passi': e.value},
+            {'nome': e.key, 'passi': e.value}
         ],
       });
       ultimaSync = DateTime.now();
       ultimoErroreSync = null;
     } catch (_) {
-      ultimoErroreSync = 'Non sono riuscito a salvare nel cloud. I dati restano su questo dispositivo.';
+      ultimoErroreSync =
+          'Non sono riuscito a salvare nel cloud. I dati restano su questo dispositivo.';
     }
     notifyListeners();
   }
@@ -214,19 +207,13 @@ class AccountService extends ChangeNotifier {
   // Accesso
   // ------------------------------------------------------------------
 
-  Future<String?> accediEmail(String email, String password) => _prova(
-    () => FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    ),
-  );
+  Future<String?> accediEmail(String email, String password) =>
+      _prova(() => FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: email, password: password));
 
-  Future<String?> registraEmail(String email, String password) =>
-      _prova(() async {
-        final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+  Future<String?> registraEmail(String email, String password) => _prova(() async {
+        final cred = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(email: email, password: password);
         try {
           await cred.user?.sendEmailVerification();
         } catch (_) {}
@@ -236,23 +223,23 @@ class AccountService extends ChangeNotifier {
   Future<String?> accediMeta() => _accediConProvider(FacebookAuthProvider());
 
   Future<String?> _accediConProvider(AuthProvider p) => _prova(() async {
-    if (kIsWeb) {
-      await FirebaseAuth.instance.signInWithPopup(p);
-    } else {
-      await FirebaseAuth.instance.signInWithProvider(p);
-    }
-  });
+        if (kIsWeb) {
+          await FirebaseAuth.instance.signInWithPopup(p);
+        } else {
+          await FirebaseAuth.instance.signInWithProvider(p);
+        }
+      });
 
-  Future<String?> reimpostaPassword(String email) =>
-      _prova(() => FirebaseAuth.instance.sendPasswordResetEmail(email: email));
+  Future<String?> reimpostaPassword(String email) => _prova(
+      () => FirebaseAuth.instance.sendPasswordResetEmail(email: email));
 
   Future<String?> inviaVerifica() =>
       _prova(() async => await _utente?.sendEmailVerification());
 
   /// Rilegge lo stato dell'account (utile dopo aver confermato l'email).
   Future<String?> aggiornaStato() => _prova(() async {
-    await FirebaseAuth.instance.currentUser?.reload();
-  });
+        await FirebaseAuth.instance.currentUser?.reload();
+      });
 
   /// Invia all'indirizzo dell'account l'email per scegliere una nuova password.
   Future<String?> cambiaPassword() async {
@@ -288,14 +275,13 @@ class AccountService extends ChangeNotifier {
           return 'Serve la password per confermare.';
         }
         await u.reauthenticateWithCredential(
-          EmailAuthProvider.credential(email: u.email!, password: password),
-        );
+            EmailAuthProvider.credential(email: u.email!, password: password));
       } else {
         final AuthProvider? p = id == 'google.com'
             ? GoogleAuthProvider()
             : id == 'facebook.com'
-            ? FacebookAuthProvider()
-            : null;
+                ? FacebookAuthProvider()
+                : null;
         if (p == null) return 'Metodo di accesso non riconosciuto.';
         if (kIsWeb) {
           await u.reauthenticateWithPopup(p);

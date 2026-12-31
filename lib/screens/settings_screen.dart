@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../config.dart';
 import '../services/account_service.dart';
 import '../services/app_data.dart';
 import '../services/device_contacts.dart';
@@ -8,6 +10,7 @@ import '../theme/visual_themes.dart';
 import '../widgets/layout.dart';
 import '../widgets/profilo_tile.dart';
 import 'account_screen.dart';
+import 'commands_guide_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final AppData data;
@@ -80,6 +83,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _snack(n == 0
         ? 'Non ho trovato contatti da importare.'
         : 'Importati $n contatti su ${tutti.length}.');
+  }
+
+  Future<void> _apriLink(String url) async {
+    try {
+      final ok =
+          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok) _snack('Non riesco ad aprire il collegamento.');
+    } catch (_) {
+      _snack('Non riesco ad aprire il collegamento.');
+    }
+  }
+
+  Widget _sezioneInformazioni() {
+    const alto = ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size.fromHeight(64)));
+    return _sezione('Informazioni', [
+      Text('Blindspot, versione $kVersioneApp.',
+          style: Theme.of(context).textTheme.bodyLarge),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => CommandsGuideScreen(data: data))),
+        icon: const Icon(Icons.menu_book),
+        label: const Text('Guida ai comandi'),
+        style: alto,
+      ),
+      if (kUrlPrivacy.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => _apriLink(kUrlPrivacy),
+          icon: const Icon(Icons.privacy_tip),
+          label: const Text('Informativa sulla privacy'),
+          style: alto,
+        ),
+      ],
+      if (kEmailSupporto.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => _apriLink(
+              'mailto:$kEmailSupporto?subject=${Uri.encodeComponent('Blindspot $kVersioneApp')}'),
+          icon: const Icon(Icons.mail),
+          label: const Text('Segnala un problema'),
+          style: alto,
+        ),
+      ],
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => showAboutDialog(
+          context: context,
+          applicationName: 'Blindspot',
+          applicationVersion: kVersioneApp,
+          applicationLegalese:
+              'Il carattere Atkinson Hyperlegible Next è distribuito con licenza SIL Open Font License.',
+        ),
+        icon: const Icon(Icons.info_outline),
+        label: const Text('Licenze e informazioni'),
+        style: alto,
+      ),
+    ]);
   }
 
   Widget _sezioneContattiTelefono() {
@@ -508,6 +570,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
               ]),
+              _sezioneInformazioni(),
             ],
           );
         },

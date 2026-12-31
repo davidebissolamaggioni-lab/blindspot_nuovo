@@ -37,10 +37,25 @@ class _HomeScreenState extends State<HomeScreen>
   String _message = 'Tocca il pulsante e pronuncia un comando.';
   String _ultimaRisposta = '';
   bool _voiceReady = false;
+  bool _spiegatoMicrofono = false;
+  int _suggIdx = DateTime.now().second;
+
+  static const List<String> _suggerimenti = [
+    'che ore sono',
+    'chiama Marco',
+    'timer di 5 minuti',
+    'lancia una moneta',
+    'manda un messaggio a Marco',
+    'ingrandisci il testo',
+    'naviga verso la stazione',
+    'cosa sai fare',
+  ];
 
   @override
   void initState() {
     super.initState();
+    // Avvisi spontanei (per esempio il timer scaduto).
+    _commands.onAvviso = (t) => _set(AssistantState.success, t);
     _init();
   }
 
@@ -51,6 +66,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _init() async {
+    if (widget.data.avvii == 0 && !_spiegatoMicrofono) {
+      // Primo avvio: spiega il permesso prima che il sistema lo chieda.
+      _spiegatoMicrofono = true;
+      await _voice.initTts();
+      await _voice.speak(
+          'Ora il dispositivo ti chiederà il permesso di usare il microfono. '
+          'Consentilo, così puoi parlare con Blindspot.');
+    }
     _voiceReady = await _voice.init();
     if (!mounted) return;
     if (_voiceReady) {
@@ -146,6 +169,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _present(CommandResult r) async {
+    _suggIdx++;
     if (r.success) {
       await _feedback.success();
       _set(AssistantState.success, r.reply);
@@ -374,6 +398,13 @@ class _HomeScreenState extends State<HomeScreen>
                               color: colore, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
                       Text(_message, style: tema.bodyLarge),
+                      if (_state == AssistantState.idle ||
+                          _state == AssistantState.success) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                            'Prova a dire: ${_suggerimenti[_suggIdx % _suggerimenti.length]}',
+                            style: tema.bodySmall),
+                      ],
                     ],
                   ),
                 ),

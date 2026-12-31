@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,6 +35,11 @@ class CommandService {
   final AccountService? account;
   CommandService(this.data, this.voice, {this.account});
 
+  /// La schermata principale lo usa per mostrare avvisi spontanei (timer).
+  void Function(String messaggio)? onAvviso;
+  Timer? _timer;
+  DateTime? _timerFine;
+
   static const String _aiuto =
       "Puoi dire: che ore sono. Chiama Marco. Manda un messaggio a Marco. "
       "Salva contatto Marco seguito dal numero. Naviga verso un indirizzo. "
@@ -40,13 +47,17 @@ class CommandService {
       "Esegui flusso seguito dal nome. Ingrandisci il testo. Voce più lenta. "
       "Cambia tema. Apri account. Sincronizza. Apri impostazioni. Ripeti. "
       "Annulla, per interrompere un messaggio o un flusso. "
-      "Collega i contatti del telefono.";
+      "Collega i contatti del telefono. Timer di cinque minuti. "
+      "Lancia una moneta. Alza il volume.";
 
   Future<CommandResult> execute(String raw, {bool dentroFlusso = false}) async {
     final testo = _normalizza(raw);
 
     // --- Aiuto ---
-    if (testo.contains('aiuto') || testo.contains('cosa posso dire')) {
+    if (testo.contains('aiuto') ||
+        testo.contains('cosa posso dire') ||
+        testo.contains('cosa sai fare') ||
+        testo == 'comandi') {
       return const CommandResult(true, _aiuto);
     }
 
@@ -107,6 +118,53 @@ class CommandService {
           acc.connesso
               ? 'Sei connesso come ${acc.etichettaUtente}.'
               : 'Non sei connesso. I dati sono solo su questo dispositivo.');
+    }
+
+    // --- Saluti ---
+    if (RegExp(r'^(ciao|salve|buongiorno|buonasera|buonanotte)\b')
+        .hasMatch(testo)) {
+      final h = DateTime.now().hour;
+      final saluto = h < 5
+          ? 'Buonanotte'
+          : h < 13
+              ? 'Buongiorno'
+              : h < 18
+                  ? 'Buon pomeriggio'
+                  : 'Buonasera';
+      return CommandResult(true,
+          "$saluto! Come posso aiutarti? Di' aiuto per sentire cosa so fare.");
+    }
+    if (testo.startsWith('grazie')) {
+      return const CommandResult(true, 'Prego! Sono qui quando vuoi.');
+    }
+
+    // --- Timer ---
+    if (testo.contains('timer') || testo.contains('quanto manca')) {
+      return _timerComando(testo);
+    }
+
+    // --- Giochi ---
+    final lancia = testo.contains('lancia') || testo.contains('tira');
+    if (testo.contains('testa o croce') ||
+        (lancia && testo.contains('moneta'))) {
+      return CommandResult(
+          true, Random().nextBool() ? 'È uscita testa.' : 'È uscita croce.');
+    }
+    if (lancia && testo.contains('dado')) {
+      return CommandResult(
+          true, 'Ho tirato il dado: è uscito ${Random().nextInt(6) + 1}.');
+    }
+
+    // --- Volume della voce dell'app ---
+    if (testo.contains('volume') &&
+        (testo.contains('alza') ||
+            testo.contains('aumenta') ||
+            testo.contains('abbassa') ||
+            testo.contains('diminuisci'))) {
+      final su = testo.contains('alza') || testo.contains('aumenta');
+      final v = (data.volume + (su ? 0.2 : -0.2)).clamp(0.3, 1.0).toDouble();
+      await data.setVolume(v);
+      return CommandResult(true, su ? 'Volume alzato.' : 'Volume abbassato.');
     }
 
     // --- Aspetto e voce a comando vocale ---
@@ -565,6 +623,97 @@ class CommandService {
         true,
         'Fatto. Posso cercare tra ${tutti.length} contatti del telefono. '
         'Prova a dire: chiama, e il nome.');
+  }
+
+  // ------------------------------------------------------------------
+  // Timer (funziona finché l'app resta aperta)
+  // ------------------------------------------------------------------
+
+  CommandResult _timerComando(String testo) {
+    if (testo.contains('quanto manca')) {
+      final f = _timerFine;
+      if (_timer == null || f == null) {
+        return const CommandResult(true, "Non c'è nessun timer attivo.");
+      }
+      return CommandResult(true, 'Mancano ${_durata(f.difference(DateTime.now()))}.');
+    }
+    if (testo.contains('annulla') ||
+        testo.contains('ferma') ||
+        testo.contains('cancella')) {
+      _timer?.cancel();
+      _timer = null;
+      _timerFine = null;
+      return const CommandResult(true, 'Timer annullato.');
+    }
+    final d = _leggiDurata(testo);
+    if (d == null) {
+      return const CommandResult(
+          false, "Non ho capito la durata. Di': timer di 5 minuti.");
+    }
+    if (d.inSeconds < 1 || d > const Duration(hours: 24)) {
+      return const CommandResult(
+          false, 'La durata deve essere tra un secondo e ventiquattro ore.');
+    }
+    _timer?.cancel();
+    _timerFine = DateTime.now().add(d);
+    _timer = Timer(d, () async {
+      _timer = null;
+      _timerFine = null;
+      onAvviso?.call('Il timer è scaduto!');
+      for (var i = 0; i < 3; i++) {
+        await HapticFeedback.heavyImpact();
+        await Future.delayed(const Duration(milliseconds: 250));
+      }
+      await voice.speak('Il timer è scaduto!', force: true);
+    });
+    return CommandResult(
+        true, "Timer di ${_durata(d)} avviato. Tieni l'app aperta.");
+  }
+
+  /// Capisce "5 minuti", "due ore", "1 minuto e 30 secondi", "mezz'ora".
+  Duration? _leggiDurata(String testo) {
+    const parole = {
+      'un': 1, 'uno': 1, 'una': 1, 'due': 2, 'tre': 3, 'quattro': 4,
+      'cinque': 5, 'sei': 6, 'sette': 7, 'otto': 8, 'nove': 9, 'dieci': 10,
+      'undici': 11, 'dodici': 12, 'quindici': 15, 'venti': 20, 'trenta': 30,
+      'quaranta': 40, 'quarantacinque': 45, 'cinquanta': 50, 'sessanta': 60,
+    };
+    var secondi = 0;
+    var trovato = false;
+    if (testo.contains('mezz ora') || testo.contains('mezzora')) {
+      secondi += 30 * 60;
+      trovato = true;
+    }
+    final re = RegExp(r'(\d+|[a-z]+)\s+(ore|ora|minuti|minuto|secondi|secondo)\b');
+    for (final m in re.allMatches(testo)) {
+      final n = int.tryParse(m.group(1)!) ?? parole[m.group(1)!];
+      if (n == null) continue;
+      final unita = m.group(2)!;
+      if (unita.startsWith('or')) {
+        secondi += n * 3600;
+      } else if (unita.startsWith('min')) {
+        secondi += n * 60;
+      } else {
+        secondi += n;
+      }
+      trovato = true;
+    }
+    return trovato ? Duration(seconds: secondi) : null;
+  }
+
+  String _durata(Duration d) {
+    final tot = d.isNegative ? Duration.zero : d;
+    final h = tot.inHours;
+    final m = tot.inMinutes % 60;
+    final s = tot.inSeconds % 60;
+    final parti = <String>[
+      if (h > 0) '$h ${h == 1 ? 'ora' : 'ore'}',
+      if (m > 0) '$m ${m == 1 ? 'minuto' : 'minuti'}',
+      if (s > 0) '$s ${s == 1 ? 'secondo' : 'secondi'}',
+    ];
+    if (parti.isEmpty) return 'meno di un secondo';
+    if (parti.length == 1) return parti.first;
+    return '${parti.sublist(0, parti.length - 1).join(', ')} e ${parti.last}';
   }
 
   /// Trova la chiave che corrisponde (anche in parte) al nome detto.
